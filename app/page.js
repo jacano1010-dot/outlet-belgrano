@@ -71,10 +71,12 @@ export default function Home() {
 
   const visible = products.filter((p) => {
     const matchCategory =
-      activeCategory === "Todos" || p.category === activeCategory;
-    const matchSearch = p.name
-      .toLowerCase()
-      .includes(search.trim().toLowerCase());
+      activeCategory === "Todos" ||
+      p.category === activeCategory ||
+      (activeCategory === "SALE" &&
+        /sale|off|%/i.test(p.badge || ""));
+    const searchable = `${p.name} ${p.description} ${p.category}`.toLowerCase();
+    const matchSearch = searchable.includes(search.trim().toLowerCase());
     return matchCategory && matchSearch;
   });
 
@@ -106,12 +108,13 @@ export default function Home() {
         <div className="hero-inner">
           <p className="kicker">Sin cuenta · Sin registro · Consultá directo</p>
           <h1>
-            Moda de outlet,
-            <br /> precios que convienen.
+            Moda de mujer,
+            <br /> bikinis y precios que convienen.
           </h1>
           <p className="hero-copy">
-            Mirá el catálogo, elegí lo que te gusta y escribinos por WhatsApp.
-            Consultás stock, talles y forma de pago en un solo mensaje.
+            Vestidos, tops, jeans, blazers, polleras, bikinis y enterizos.
+            Elegí lo que te gusta y escribinos por WhatsApp para consultar stock,
+            talles y forma de pago.
           </p>
           <div className="hero-actions">
             <a href="#catalogo" className="btn btn-dark">
