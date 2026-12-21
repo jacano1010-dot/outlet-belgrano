@@ -20,81 +20,6 @@ function whatsappProduct(product) {
   );
 }
 
-function ProductGallery({ product, discount }) {
-  const images = product.gallery?.length ? product.gallery : [product.image];
-  const [index, setIndex] = useState(0);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 720px)");
-    const update = () => setIsMobile(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  useEffect(() => {
-    if (!isMobile || images.length < 2) return;
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % images.length);
-    }, 2800);
-    return () => window.clearInterval(timer);
-  }, [isMobile, images.length]);
-
-  const move = (direction) =>
-    setIndex((current) => (current + direction + images.length) % images.length);
-
-  return (
-    <div className="card-image-wrap">
-      <div
-        className="carousel-track"
-        style={{ transform: `translateX(-${index * 100}%)` }}
-      >
-        {images.map((src, position) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={src}
-            src={src}
-            alt={`${product.name} - vista ${position + 1}`}
-            className="card-image"
-            loading={position === 0 ? "eager" : "lazy"}
-          />
-        ))}
-      </div>
-      {product.badge && <span className="badge">{product.badge}</span>}
-      {discount > 0 && <span className="discount">-{discount}%</span>}
-      {images.length > 1 && (
-        <>
-          <button
-            type="button"
-            className="carousel-arrow carousel-prev"
-            onClick={() => move(-1)}
-            aria-label="Imagen anterior"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="carousel-arrow carousel-next"
-            onClick={() => move(1)}
-            aria-label="Imagen siguiente"
-          >
-            ›
-          </button>
-          <div className="carousel-dots" aria-hidden="true">
-            {images.map((src, position) => (
-              <span
-                key={src}
-                className={position === index ? "dot dot-active" : "dot"}
-              />
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 function ProductCard({ product }) {
   const discount = product.oldPrice
     ? Math.round((1 - product.price / product.oldPrice) * 100)
@@ -102,7 +27,12 @@ function ProductCard({ product }) {
 
   return (
     <article className="card">
-      <ProductGallery product={product} discount={discount} />
+      <div className="card-image-wrap">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={product.image} alt={product.name} className="card-image" />
+        {product.badge && <span className="badge">{product.badge}</span>}
+        {discount > 0 && <span className="discount">-{discount}%</span>}
+      </div>
       <div className="card-body">
         <h3 className="card-title">{product.name}</h3>
         <p className="card-desc">{product.description}</p>
@@ -132,6 +62,93 @@ function ProductCard({ product }) {
         </a>
       </div>
     </article>
+  );
+}
+
+const CARDS_PER_VIEW = 2;
+
+function CatalogCarousel({ items, resetKey }) {
+  const [isMobile, setIsMobile] = useState(false);
+  const [index, setIndex] = useState(0);
+  const pages = Math.max(1, Math.ceil(items.length / CARDS_PER_VIEW));
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 720px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [resetKey]);
+
+  useEffect(() => {
+    if (!isMobile || pages < 2) return;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % pages);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [isMobile, pages]);
+
+  if (!isMobile || items.length < 2) {
+    return (
+      <div className="grid">
+        {items.map((product) => (
+          <ProductCard key={product.id} product={product} />
+        ))}
+      </div>
+    );
+  }
+
+  const move = (direction) =>
+    setIndex((current) => (current + direction + pages) % pages);
+
+  return (
+    <div className="catalog-carousel">
+      <div className="cards-viewport">
+        <div
+          className="cards-track"
+          style={{ transform: `translateX(-${index * (100 / CARDS_PER_VIEW)}%)` }}
+        >
+          {items.map((product) => (
+            <div className="card-slide" key={product.id}>
+              <ProductCard product={product} />
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="carousel-arrow carousel-prev"
+          onClick={() => move(-1)}
+          aria-label="Ver productos anteriores"
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          className="carousel-arrow carousel-next"
+          onClick={() => move(1)}
+          aria-label="Ver productos siguientes"
+        >
+          ›
+        </button>
+      </div>
+      <div className="carousel-controls">
+        <span className="carousel-count">
+          {index + 1} / {pages}
+        </span>
+        <div className="carousel-dots" aria-hidden="true">
+          {Array.from({ length: pages }, (_, page) => (
+            <span
+              key={page}
+              className={page === index ? "dot dot-active" : "dot"}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -168,21 +185,21 @@ export default function Home() {
                 <circle
                   cx="32"
                   cy="32"
-                  r="17"
+                  r="23"
                   fill="none"
                   stroke="#00aef0"
                   strokeWidth="4"
                 />
                 <text
                   x="32"
-                  y="39"
+                  y="51"
                   fontFamily="Helvetica, Arial, sans-serif"
-                  fontSize="20"
+                  fontSize="27"
                   fontWeight="700"
                   fill="#00aef0"
                   textAnchor="middle"
                 >
-                  B
+                  b
                 </text>
               </svg>
             </span>
@@ -278,11 +295,10 @@ export default function Home() {
             No encontramos productos con ese nombre. Probá con otra búsqueda.
           </p>
         ) : (
-          <div className="grid">
-            {visible.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <CatalogCarousel
+            items={visible}
+            resetKey={`${activeCategory}|${search}`}
+          />
         )}
       </section>
 
