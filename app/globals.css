@@ -270,9 +270,11 @@ a {
   will-change: transform;
 }
 
-.card-slide {
-  flex: 0 0 50%;
-  padding: 0 6px;
+.cards-page {
+  flex: 0 0 100%;
+  display: grid;
+  gap: 20px;
+  padding: 0;
 }
 
 .card-image {
@@ -283,7 +285,7 @@ a {
 }
 
 .carousel-arrow {
-  display: none;
+  display: grid;
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -558,11 +560,8 @@ footer p {
     height: 38px;
   }
 
-  .carousel-arrow {
-    display: grid;
-  }
-
-  .carousel-dots {
-    display: flex;
+  .cards-page {
+    gap: 12px;
+    padding: 0 6px;
   }
 }

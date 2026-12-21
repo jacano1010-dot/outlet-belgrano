@@ -65,16 +65,29 @@ function ProductCard({ product }) {
   );
 }
 
-const CARDS_PER_VIEW = 2;
+const LAYOUTS = {
+  mobile: { columns: 2, perPage: 2 },
+  desktop: { columns: 7, perPage: 14 },
+};
+
+function chunk(items, size) {
+  const groups = [];
+  for (let i = 0; i < items.length; i += size) {
+    groups.push(items.slice(i, i + size));
+  }
+  return groups;
+}
 
 function CatalogCarousel({ items, resetKey }) {
-  const [isMobile, setIsMobile] = useState(false);
+  const [layout, setLayout] = useState("desktop");
   const [index, setIndex] = useState(0);
-  const pages = Math.max(1, Math.ceil(items.length / CARDS_PER_VIEW));
+  const { columns, perPage } = LAYOUTS[layout];
+  const grouped = chunk(items, perPage);
+  const pages = Math.max(1, grouped.length);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 720px)");
-    const update = () => setIsMobile(query.matches);
+    const update = () => setLayout(query.matches ? "mobile" : "desktop");
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
@@ -82,72 +95,78 @@ function CatalogCarousel({ items, resetKey }) {
 
   useEffect(() => {
     setIndex(0);
-  }, [resetKey]);
+  }, [resetKey, layout]);
 
   useEffect(() => {
-    if (!isMobile || pages < 2) return;
+    if (layout !== "mobile" || pages < 2) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % pages);
     }, 3200);
     return () => window.clearInterval(timer);
-  }, [isMobile, pages]);
+  }, [layout, pages]);
 
-  if (!isMobile || items.length < 2) {
-    return (
-      <div className="grid">
-        {items.map((product) => (
-          <ProductCard key={product.id} product={product} />
-        ))}
-      </div>
-    );
-  }
+  if (items.length === 0) return null;
 
   const move = (direction) =>
     setIndex((current) => (current + direction + pages) % pages);
 
   return (
-    <div className="catalog-carousel">
+    <div className={`catalog-carousel catalog-${layout}`}>
       <div className="cards-viewport">
         <div
           className="cards-track"
-          style={{ transform: `translateX(-${index * (100 / CARDS_PER_VIEW)}%)` }}
+          style={{ transform: `translateX(-${index * 100}%)` }}
         >
-          {items.map((product) => (
-            <div className="card-slide" key={product.id}>
-              <ProductCard product={product} />
+          {grouped.map((group, pageIndex) => (
+            <div
+              className="cards-page"
+              key={pageIndex}
+              style={{
+                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+              }}
+            >
+              {group.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
             </div>
           ))}
         </div>
-        <button
-          type="button"
-          className="carousel-arrow carousel-prev"
-          onClick={() => move(-1)}
-          aria-label="Ver productos anteriores"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className="carousel-arrow carousel-next"
-          onClick={() => move(1)}
-          aria-label="Ver productos siguientes"
-        >
-          ›
-        </button>
+        {pages > 1 && (
+          <>
+            <button
+              type="button"
+              className="carousel-arrow carousel-prev"
+              onClick={() => move(-1)}
+              aria-label="Ver productos anteriores"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="carousel-arrow carousel-next"
+              onClick={() => move(1)}
+              aria-label="Ver productos siguientes"
+            >
+              ›
+            </button>
+          </>
+        )}
       </div>
-      <div className="carousel-controls">
-        <span className="carousel-count">
-          {index + 1} / {pages}
-        </span>
-        <div className="carousel-dots" aria-hidden="true">
-          {Array.from({ length: pages }, (_, page) => (
-            <span
-              key={page}
-              className={page === index ? "dot dot-active" : "dot"}
-            />
-          ))}
+      {pages > 1 && (
+        <div className="carousel-controls">
+          <span className="carousel-count">
+            {index + 1} / {pages}
+          </span>
+          <div className="carousel-dots" aria-hidden="true">
+            {Array.from({ length: pages }, (_, page) => (
+              <span
+                key={page}
+                className={page === index ? "dot dot-active" : "dot"}
+              />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -183,24 +202,21 @@ export default function Home() {
                   strokeWidth="2"
                 />
                 <circle
-                  cx="32"
+                  cx="33"
                   cy="32"
-                  r="23"
+                  r="18"
                   fill="none"
                   stroke="#00aef0"
-                  strokeWidth="4"
+                  strokeWidth="5"
                 />
-                <text
-                  x="32"
-                  y="51"
-                  fontFamily="Helvetica, Arial, sans-serif"
-                  fontSize="27"
-                  fontWeight="700"
+                <rect
+                  x="15"
+                  y="15"
+                  width="5"
+                  height="34"
+                  rx="2.5"
                   fill="#00aef0"
-                  textAnchor="middle"
-                >
-                  b
-                </text>
+                />
               </svg>
             </span>
             <div>
