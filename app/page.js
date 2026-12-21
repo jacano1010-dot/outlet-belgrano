@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { products, categories } from "../data/products";
 import { store } from "../data/store";
 
@@ -16,7 +16,82 @@ const waLink = (message) =>
 
 function whatsappProduct(product) {
   return waLink(
-    `Hola! Quiero consultar por el producto ${product.name} (${formatPrice(product.price)}). ¿Hay stock en el local? ¿Qué talles y colores hay disponibles?`
+    `Hola! Quiero hacer un pedido de esta prenda: ${product.name} (${formatPrice(product.price)}). Tipo de ropa: ${product.category}. Detalle: ${product.description} ¿Hay stock en el local? ¿Qué talles y colores hay disponibles? ¿Cómo puedo pagar y retirar?`
+  );
+}
+
+function ProductGallery({ product, discount }) {
+  const images = product.gallery?.length ? product.gallery : [product.image];
+  const [index, setIndex] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 720px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobile || images.length < 2) return;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % images.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [isMobile, images.length]);
+
+  const move = (direction) =>
+    setIndex((current) => (current + direction + images.length) % images.length);
+
+  return (
+    <div className="card-image-wrap">
+      <div
+        className="carousel-track"
+        style={{ transform: `translateX(-${index * 100}%)` }}
+      >
+        {images.map((src, position) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={src}
+            src={src}
+            alt={`${product.name} - vista ${position + 1}`}
+            className="card-image"
+            loading={position === 0 ? "eager" : "lazy"}
+          />
+        ))}
+      </div>
+      {product.badge && <span className="badge">{product.badge}</span>}
+      {discount > 0 && <span className="discount">-{discount}%</span>}
+      {images.length > 1 && (
+        <>
+          <button
+            type="button"
+            className="carousel-arrow carousel-prev"
+            onClick={() => move(-1)}
+            aria-label="Imagen anterior"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="carousel-arrow carousel-next"
+            onClick={() => move(1)}
+            aria-label="Imagen siguiente"
+          >
+            ›
+          </button>
+          <div className="carousel-dots" aria-hidden="true">
+            {images.map((src, position) => (
+              <span
+                key={src}
+                className={position === index ? "dot dot-active" : "dot"}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -27,12 +102,7 @@ function ProductCard({ product }) {
 
   return (
     <article className="card">
-      <div className="card-image-wrap">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={product.image} alt={product.name} className="card-image" />
-        {product.badge && <span className="badge">{product.badge}</span>}
-        {discount > 0 && <span className="discount">-{discount}%</span>}
-      </div>
+      <ProductGallery product={product} discount={discount} />
       <div className="card-body">
         <h3 className="card-title">{product.name}</h3>
         <p className="card-desc">{product.description}</p>
@@ -58,7 +128,7 @@ function ProductCard({ product }) {
           rel="noopener noreferrer"
           className="btn btn-wa card-btn"
         >
-          Consultar por WhatsApp
+          Pedir por WhatsApp
         </a>
       </div>
     </article>
@@ -85,7 +155,37 @@ export default function Home() {
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
-            <span className="brand-mark">OB</span>
+            <span className="brand-mark" aria-label="Logo Outlet Belgrano">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="29"
+                  fill="none"
+                  stroke="#1a1a1a"
+                  strokeWidth="2"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="17"
+                  fill="none"
+                  stroke="#00aef0"
+                  strokeWidth="4"
+                />
+                <text
+                  x="32"
+                  y="39"
+                  fontFamily="Helvetica, Arial, sans-serif"
+                  fontSize="20"
+                  fontWeight="700"
+                  fill="#00aef0"
+                  textAnchor="middle"
+                >
+                  B
+                </text>
+              </svg>
+            </span>
             <div>
               <strong>{store.name}</strong>
               <small>{store.tagline}</small>
@@ -235,7 +335,9 @@ export default function Home() {
       </section>
 
       <a
-        href={waLink("Hola! Necesito ayuda para elegir un producto.")}
+        href={waLink(
+          "Hola! Quiero hacer un pedido de ropa de mujer: vestidos, tops, jeans, blazers, polleras, bikinis o enterizos. ¿Qué tienen disponible y cómo puedo pagar?"
+        )}
         target="_blank"
         rel="noopener noreferrer"
         className="float-wa"

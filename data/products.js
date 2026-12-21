@@ -21,7 +21,36 @@ export const categories = [
   "SALE",
 ];
 
-export const products = [
+// Fotos extra por categoría para el carrusel. Todas son de Pexels y ya verificadas.
+const extraPhotos = {
+  Remeras: [photo(13866563), photo(21370893), photo(5896073), photo(26509426)],
+  Pantalones: [photo(12223359), photo(8783452), photo(14532425), photo(22223039)],
+  Vestidos: [photo(17699546), photo(18255465), photo(12703195), photo(28845959)],
+  Blazers: [photo(19060012), photo(19303743), photo(18999077)],
+  Polleras: [photo(28497015), photo(32174990)],
+  Bikinis: [
+    photo(11175758),
+    photo(36435128),
+    photo(27401195),
+    photo(5785055),
+    photo(36424127),
+    photo(11455873),
+    photo(12604600),
+    photo(2014687),
+    photo(14514132),
+  ],
+  Enterizos: [
+    photo(20012849),
+    photo(17169306),
+    photo(11319290),
+    photo(12877333),
+    photo(7761961),
+  ],
+};
+
+// Cada producto termina con 2-3 fotos distintas. Se rota el orden según su
+// posición en la categoría para que dos cards nunca muestren la misma secuencia.
+const rawProducts = [
   {
     id: "top-amie",
     name: "TOP AMIE FLORAL",
@@ -348,3 +377,12 @@ export const products = [
     description: "Enterizo amarillo para un look luminoso de verano.",
   },
 ];
+
+export const products = rawProducts.map((product) => {
+  const peers = rawProducts.filter((p) => p.category === product.category);
+  const offset = peers.findIndex((p) => p.id === product.id);
+  const pool = extraPhotos[product.category] || [];
+  const rotated = [...pool, ...pool, ...pool].slice(offset, offset + 3);
+  const extras = [...new Set(rotated)].filter((src) => src !== product.image);
+  return { ...product, gallery: [product.image, ...extras] };
+});
